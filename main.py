@@ -36,6 +36,11 @@ def main() -> int:
     if "\n" in PITCH or "\r" in PITCH:
         print("pitch must be a single line", file=sys.stderr)
         return 1
+    # The contest gate also rejects a whitespace-only entry, so check
+    # that explicitly instead of relying on the length check alone.
+    if not PITCH.strip():
+        print("pitch must not be only whitespace", file=sys.stderr)
+        return 1
     if not 1 <= len(PITCH) <= MAX_CHARS:
         print(
             f"pitch is {len(PITCH)} chars, must be 1..{MAX_CHARS}",
@@ -47,6 +52,15 @@ def main() -> int:
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(PITCH)
+    # Read-back verification: prove the file on disk is exactly the pitch
+    # we validated above, so a silent partial write can never pass as a
+    # successful run (the entry gate counts the file's bytes, not ours).
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        written = f.read()
+    if written != PITCH:
+        print("read-back mismatch: entry.txt differs from PITCH",
+              file=sys.stderr)
+        return 1
     print(f"wrote {len(PITCH)} chars to {path}")
     return 0
 
